@@ -1,0 +1,49 @@
+name: Проверка собственного runner
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, devops2026]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Проверка репозитория и запуск Alpine
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .github/workflows/runner-check.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          version=$(docker run --rm alpine:3.16.2 cat /etc/alpine-release)
+          test "$version" = '3.16.2'
+          cat > report.md <<EOF
+          # Регистрация собственного runner и выполнение задания CI
+
+          **Цель работы** — зарегистрировать собственный исполнитель в GitHub Actions и проверить, что он получает задание из репозитория и запускает Docker-контейнер.
+
+          ## Ход и результат проверки
+
+          1. GitHub Actions назначил задание исполнителю $RUNNER_NAME с метками self-hosted, linux и devops2026.
+          2. Исполнитель получил файлы репозитория. Идентификатор локальной копии совпал с коммитом задания.
+          3. Docker запустил контейнер из образа alpine:3.16.2. Команда cat /etc/alpine-release вернула $version.
+
+          | Параметр | Значение |
+          |---|---|
+          | Репозиторий | $GITHUB_REPOSITORY |
+          | Исполнитель | $RUNNER_NAME |
+          | ОС и архитектура | $RUNNER_OS / $RUNNER_ARCH |
+          | Коммит | $GITHUB_SHA |
+          | Время проверки (UTC) | $(date -u '+%Y-%m-%d %H:%M:%S') |
+          | Запуск | $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID |
+
+          **Вывод.** Собственный runner получил задание, проверил версию исходного кода и выполнил команду в отдельном контейнере Alpine Linux.
+          EOF
+          cat report.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Сохранение отчёта
+        uses: actions/upload-artifact@v4
+        with:
+          name: runner-report
+          path: report.md
+          if-no-files-found: error
