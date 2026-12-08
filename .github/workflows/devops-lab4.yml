@@ -1,0 +1,56 @@
+name: DevOps Lab 4
+
+on:
+  push:
+    branches: [lab4-ci]
+
+jobs:
+  build_app:
+    runs-on: [self-hosted, lab4-no-runner-demo-20261208]
+    steps:
+      - name: Build
+        run: |
+          echo "Building application"
+          echo "Done"
+
+  run_unit_test:
+    needs: build_app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare test data
+        run: echo "Prepare test data"
+      - name: Run unit tests
+        run: echo "Running unit tests"
+      - name: Clean up
+        if: always()
+        run: echo "Clean up temporary data"
+
+  run_lint_test:
+    needs: build_app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run lint
+        run: echo "Running lint tests"
+
+  build_image:
+    needs: [run_unit_test, run_lint_test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Package
+        run: |
+          echo "Building image"
+          echo "Tagging image"
+
+  push_image:
+    needs: build_image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish
+        run: echo "Pushing image"
+
+  deploy_staging:
+    needs: push_image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to staging
+        run: echo "Deploy staging server"
